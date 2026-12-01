@@ -48,11 +48,41 @@ jobs:
           brew install make dpkg ldid
           python3 -m pip install --break-system-packages git+https://github.com/asdfzxcvbn/pyzule-rw.git
 
-      - name: Download IPA
+      - name: Download and validate IPA
+        env:
+          IPA_URL: ${{ inputs.ipa_url }}
         run: |
+          set -euo pipefail
           mkdir -p ipa
-          curl -fsSL "${{ inputs.ipa_url }}" -o ipa/spotify.ipa
-          case "$(file --mime-type -b ipa/spotify.ipa)" in application/zip|application/x-ios-app) ;; *) echo "::error::Not an IPA"; exit 1 ;; esac
+          DOWNLOAD="ipa/spotify.download"
+          IPA="ipa/spotify.ipa"
+
+          echo "Downloading the supplied IPA URL..."
+          HTTP_INFO="$(curl --fail --location --silent --show-error \
+            --retry 3 --retry-all-errors --connect-timeout 30 --max-time 600 \
+            --user-agent "Mozilla/5.0 (compatible; GitHubActions/1.0)" \
+            --output "$DOWNLOAD" --write-out '%{http_code} %{content_type}' \
+            "$IPA_URL")"
+
+          echo "Download response: $HTTP_INFO"
+          if ! file "$DOWNLOAD" | grep -Eqi 'Zip archive|Apple iOS App|iOS App'; then
+            if head -c 512 "$DOWNLOAD" | grep -Eqi '<!doctype html|<html|<head|<body'; then
+              echo "::error::The URL returned an HTML webpage, not the IPA file. Filebin may be showing its download page instead of serving the file directly. Use the actual direct-download link for the file."
+            else
+              echo "::error::The URL did not return a recognizable IPA/ZIP archive. Check that the link is still valid and allows direct downloads."
+            fi
+            echo "Response file details:"
+            file "$DOWNLOAD" || true
+            exit 1
+          fi
+
+          if ! unzip -tq "$DOWNLOAD" >/dev/null; then
+            echo "::error::The downloaded file looks like a ZIP but is damaged or incomplete. Check the source link and try uploading the IPA again."
+            exit 1
+          fi
+
+          mv "$DOWNLOAD" "$IPA"
+          echo "IPA downloaded and ZIP integrity check passed."
 
       - run: make release
 
