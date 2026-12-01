@@ -22,6 +22,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Replace checkout with spoti.pw 0.51.0 release source
+        run: |
+          ARCHIVE_URL="https://github.com/Aaron1212-cyber/spoti.pw/releases/download/spoti.pw-0.51.0/spoti.pw-0.51.0.zip"
+          curl -fsSL "$ARCHIVE_URL" -o /tmp/spoti.pw-0.51.0.zip
+          echo "733fb83f0214175249fea699f83005a89024fdfbb89d27ebfae0e29fc413add8  /tmp/spoti.pw-0.51.0.zip" | shasum -a 256 -c -
+          mkdir -p /tmp/spoti-source
+          unzip -q /tmp/spoti.pw-0.51.0.zip -d /tmp/spoti-source
+          rsync -a --delete --exclude='.git/' /tmp/spoti-source/spoti.pw-0.51.0/ "$GITHUB_WORKSPACE/"
+
       - uses: levibostian/action-hide-sensitive-inputs@v1
 
       - uses: maxim-lobanov/setup-xcode@v1
