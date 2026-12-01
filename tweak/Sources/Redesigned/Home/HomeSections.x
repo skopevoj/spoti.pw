@@ -1,9 +1,8 @@
-// Home redesign: of the sections the feed sends, only the music ones stay: the grid of shortcuts, the
-// DJ and the shelves of cards (Recents, Jump back in, Your playlists, New releases, the mixes, For fans
-// of...). Every other section reports no height, so the list closes up around it: the medium density
-// previews (a video or an episode playing muted under Unmute and Watch full episode, or a playlist to
-// Preview), a heading over one of those (Fitness for you, Videos from your top artists), the episode
-// cards, and any kind the server adds later.
+// Home redesign: of the sections the feed sends, only the music ones stay: the grid of shortcuts and the
+// shelves of cards (Recents, Jump back in, Your playlists, New releases, the mixes, For fans of...). Every
+// other section reports no height, including the DJ card, medium density previews (a video or an episode
+// playing muted under Unmute and Watch full episode, or a playlist to Preview), headings over dropped cards,
+// episode cards, and any kind the server adds later.
 //
 // An allow list, as for the cards under the player (Redesigned/Player/PlayerCards.x): the feed is the
 // server's, and a new kind should not turn up on a redesigned Home.
@@ -14,12 +13,9 @@
 //   Home_CarouselKit.TouchCancellingCollectionView     a shelf of SimpleCards under a heading (:2274)
 //   UICollectionView with no identifier                 the shortcuts grid, Home_AnchorsAndShortcutsKit cells (01.txt:33)
 //   UICollectionView id=ActionCardCarouselElement        episode cards (:696)
-//   UIStackView                                         a heading over the DJ card's LazyElementView (01.txt:460),
-//                                                       or over a medium density card (:973, :1443)
+//   UIStackView                                         the DJ card's heading and LazyElementView (:460),
+//                                                       or a heading over a medium density card (:973, :1443)
 //   Discovery_MediumDensityCardKit.MediumCardAnimatingLayout   a preview card (:1300, :1746, :1882)
-//
-// The DJ stays without its heading ("Your own personal DJ" over a card that says DJ): the stack is a plain
-// UIStackView, so the heading's LazyElementView is hidden before the cell is measured and the stack closes up.
 //
 // A dropped section still leaves the list's 24pt gap on either side of it (the shortcuts end at 216, the
 // next section starts at 240, 01.txt:30, :325): the spacing is the list layout's, which a cell's height
@@ -75,23 +71,12 @@ static SGRHomeKind gridKind(UICollectionView *grid) {
     return contentNames(cell.subviews.firstObject, @"Home_AnchorsAndShortcutsKit") ? SGRHomeKindKeep : SGRHomeKindDrop;
 }
 
-// A LazyElementView names the element it will hold before it holds it.
+// A LazyElementView names the element it will hold before it holds it. The redesigned Home omits Spotify's DJ.
 static SGRHomeKind stackKind(UIStackView *stack) {
     for (UIView *part in stack.arrangedSubviews) {
-        if ([NSStringFromClass(part.class) containsString:@"Discovery_DJElementKit"]) return SGRHomeKindKeep;
+        if ([NSStringFromClass(part.class) containsString:@"Discovery_DJElementKit"]) return SGRHomeKindDrop;
     }
     return stack.arrangedSubviews.count >= 2 ? SGRHomeKindDrop : SGRHomeKindPending;
-}
-
-// Before the cell is measured, so the height it reports is without the heading.
-static void dropDJHeading(UIView *content) {
-    UIStackView *stack = (UIStackView *)content.subviews.firstObject.subviews.firstObject;
-    if (![stack isKindOfClass:UIStackView.class] || stackKind(stack) != SGRHomeKindKeep) return;
-    for (UIView *part in stack.arrangedSubviews) {
-        if (part.hidden || ![NSStringFromClass(part.class) containsString:@"Home_HeadingElementKit"]) continue;
-        part.hidden = YES;
-        logOnce(@"DJ heading hidden");
-    }
 }
 
 static SGRHomeKind kindOf(UIView *content, NSString **rootName) {
@@ -137,7 +122,6 @@ static void expand(UICollectionViewCell *cell) {
     UIView *content = cell.contentView;
     if (!isSection(content)) return %orig;
     CFTimeInterval began = SGRHomeProbeBegin();
-    dropDJHeading(content);
     UICollectionViewLayoutAttributes *result = %orig;
 
     NSString *rootName = nil;
