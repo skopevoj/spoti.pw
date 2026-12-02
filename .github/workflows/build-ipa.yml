@@ -1,119 +1,284 @@
+
 name: Build IPA from your own Spotify IPA
 
 on:
   workflow_dispatch:
     inputs:
       ipa_url:
-        description: "Direct link to a decrypted Spotify IPA"
+        description: "Direct link to a decrypted Spotify 9.1.78 IPA"
         required: true
         type: string
+
       upload_method:
-        description: "Where to put the result"
+        description: "Where to upload the finished IPA"
+        required: true
         default: artifacts
         type: choice
-        options: [artifacts, filebin, both]
+        options:
+          - artifacts
+          - filebin
+          - both
+
+permissions:
+  contents: read
 
 env:
   THEOS: ${{ github.workspace }}/theos
 
 jobs:
   build:
+    name: Build Spotify IPA
     runs-on: xcode-27
+    timeout-minutes: 60
+
     steps:
-      - uses: actions/checkout@v5
-
-      - uses: levibostian/action-hide-sensitive-inputs@v1
-
-      - uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '27.2'
-
-      - name: Verify Xcode 27 and iOS 27 SDK
+      # 1. Check that the runner actually starts
+      - name: Runner diagnostics
         run: |
           set -euo pipefail
-          xcodebuild -version
-          SDK_VERSION="$(xcrun --sdk iphoneos --show-sdk-version)"
-          case "$SDK_VERSION" in
-            27.*) echo "Using iOS SDK $SDK_VERSION" ;;
-            *) echo "::error::Expected iOS 27 SDK, found $SDK_VERSION"; exit 1 ;;
-          esac
 
-      - uses: actions/checkout@v5
+          echo "RUNNER STARTED SUCCESSFULLY"
+          echo "Runner: $RUNNER_NAME"
+          echo "Architecture: $(uname -m)"
+
+          sw_vers
+          df -h .
+
+      # 2. Checkout project
+      - name: Checkout project
+        uses: actions/checkout@v5
+
+      # 3. Checkout Theos
+      - name: Checkout Theos
+        uses: actions/checkout@v5
         with:
           repository: theos/theos
           path: theos
           submodules: recursive
 
-      - name: Install tools
-        run: |
-          brew install make dpkg ldid
-          python3 -m pip install --break-system-packages git+https://github.com/asdfzxcvbn/pyzule-rw.git
+      # 4. Setup Xcode 27.2
+      - name: Select Xcode 27.2
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '27.2'
 
-      - name: Download and validate Spotify 9.1.78 IPA
+      # 5. Verify Xcode and SDK
+      - name: Verify Xcode and iOS SDK
+        run: |
+          set -euo pipefail
+
+          xcodebuild -version
+
+          XCODE_VERSION="$(xcodebuild -version | awk '/^Xcode / {print $2}')"
+
+          if [[ "$XCODE_VERSION" != "27.2" ]]; then
+            echo "::error::Expected Xcode 27.2, found $XCODE_VERSION"
+            exit 1
+          fi
+
+          SDK_VERSION="$(xcrun --sdk iphoneos --show-sdk-version)"
+
+          echo "iOS SDK: $SDK_VERSION"
+
+          case "$SDK_VERSION" in
+            27.*)
+              echo "Correct iOS SDK detected."
+              ;;
+            *)
+              echo "::error::Expected iOS 27 SDK, found $SDK_VERSION"
+              exit 1
+              ;;
+          esac
+
+      # 6. Install dependencies
+      - name: Install build dependencies
+        run: |
+          set -euo pipefail
+
+          brew install make dpkg ldid python@3.12
+
+          PYTHON312="$(brew --prefix python@3.12)/bin/python3.12"
+
+          "$PYTHON312" -m pip install \
+            --break-system-packages \
+            git+https://github.com/asdfzxcvbn/pyzule-rw.git
+
+          echo "Dependencies installed successfully."
+
+      # 7. Download Spotify IPA
+      - name: Download Spotify IPA
         env:
           IPA_URL: ${{ inputs.ipa_url }}
         shell: bash
         run: |
           set -euo pipefail
+
           echo "::add-mask::$IPA_URL"
+
           mkdir -p ipa
+
           DOWNLOAD="ipa/spotify.download"
           IPA="ipa/spotify.ipa"
 
-          curl --fail --location --silent --show-error \
-            --retry 3 --retry-all-errors --connect-timeout 30 --max-time 600 \
+          curl \
+            --fail \
+            --location \
+            --silent \
+            --show-error \
+            --retry 3 \
+            --retry-all-errors \
+            --connect-timeout 30 \
+            --max-time 600 \
             --user-agent "Mozilla/5.0 (compatible; GitHubActions/1.0)" \
-            --output "$DOWNLOAD" "$IPA_URL"
+            --output "$DOWNLOAD" \
+            "$IPA_URL"
 
-          if ! file "$DOWNLOAD" | grep -Eqi 'Zip archive|Apple iOS App|iOS App'; then
-            echo "::error::The supplied URL did not return a recognizable IPA archive."
-            exit 1
-          fi
+          echo "Download completed."
+
           if ! unzip -tq "$DOWNLOAD" >/dev/null; then
-            echo "::error::The downloaded IPA is damaged or incomplete."
+            echo "::error::Downloaded file is not a valid IPA archive."
             exit 1
           fi
+
           mv "$DOWNLOAD" "$IPA"
 
-          python3 - "$IPA" <<'PY'
-          import sys, zipfile, plistlib
+          echo "IPA archive successfully validated."
+
+      # 8. Verify Spotify version
+      - name: Validate Spotify 9.1.78
+        run: |
+          set -euo pipefail
+
+          python3 - ipa/spotify.ipa <<'PY'
+          import sys
+          import zipfile
+          import plistlib
+
           ipa = sys.argv[1]
-          with zipfile.ZipFile(ipa) as z:
-              apps = sorted({n.split("/")[1] for n in z.namelist()
-                             if n.startswith("Payload/") and n.endswith(".app/Info.plist")})
+
+          with zipfile.ZipFile(ipa) as archive:
+
+              apps = sorted({
+                  name.split("/")[1]
+                  for name in archive.namelist()
+                  if name.startswith("Payload/")
+                  and name.endswith(".app/Info.plist")
+              })
+
               matches = []
+
               for app in apps:
                   info_path = f"Payload/{app}/Info.plist"
+
                   try:
-                      info = plistlib.loads(z.read(info_path))
+                      info = plistlib.loads(archive.read(info_path))
                   except Exception:
                       continue
+
                   if info.get("CFBundleIdentifier") == "com.spotify.client":
-                      matches.append(info.get("CFBundleShortVersionString"))
+                      matches.append(
+                          info.get("CFBundleShortVersionString")
+                      )
+
               if len(matches) != 1:
-                  raise SystemExit("::error::Expected exactly one Spotify app bundle (com.spotify.client) in the supplied IPA.")
-              actual = str(matches[0] or "")
-              if actual != "9.1.78":
-                  raise SystemExit(f"::error::Spotify version mismatch: expected 9.1.78, found {actual or 'unknown'}.")
-              print("Verified input IPA: Spotify 9.1.78 (com.spotify.client).")
+                  raise SystemExit(
+                      "Expected exactly one Spotify app bundle."
+                  )
+
+              version = str(matches[0] or "")
+
+              if version != "9.1.78":
+                  raise SystemExit(
+                      f"Expected Spotify 9.1.78, found {version or 'unknown'}."
+                  )
+
+              print("Spotify 9.1.78 verified successfully.")
           PY
 
-      - run: make release
+      # 9. Build
+      - name: Build IPA
+        run: |
+          set -euo pipefail
 
-      - uses: actions/upload-artifact@v5
+          echo "Starting Theos release build..."
+
+          make release
+
+          echo "Build completed."
+
+      # 10. Verify output
+      - name: Verify build output
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          shopt -s nullglob
+          FILES=(out/*.ipa)
+
+          if (( ${#FILES[@]} == 0 )); then
+            echo "::error::No IPA files found in out/."
+            exit 1
+          fi
+
+          echo "Generated IPA files:"
+          ls -lh "${FILES[@]}"
+
+      # 11. Upload GitHub artifact
+      - name: Upload GitHub artifact
         if: inputs.upload_method != 'filebin'
+        uses: actions/upload-artifact@v5
         with:
-          name: spoti.ipa
+          name: spoti-ipa
           path: out/*.ipa
           if-no-files-found: error
+          retention-days: 7
 
-      - name: Upload to filebin.net
+      # 12. Upload Filebin
+      - name: Upload to Filebin
         if: inputs.upload_method != 'artifacts'
+        shell: bash
         run: |
-          BIN="spotifyglass-${{ github.run_id }}"
-          echo "### filebin.net download" >> "$GITHUB_STEP_SUMMARY"
-          for f in out/*.ipa; do
-            curl -fsS -X POST -H "Content-Type: application/octet-stream" --data-binary "@$f" "https://filebin.net/$BIN/$(basename "$f")" >/dev/null
-            echo "- https://filebin.net/$BIN/$(basename "$f")" >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+
+          BIN="spotifyglass-${GITHUB_RUN_ID}"
+
+          echo "## Filebin downloads" >> "$GITHUB_STEP_SUMMARY"
+
+          shopt -s nullglob
+          FILES=(out/*.ipa)
+
+          for FILE in "${FILES[@]}"; do
+
+            NAME="$(basename "$FILE")"
+
+            URL="https://filebin.net/$BIN/$NAME"
+
+            curl \
+              --fail \
+              --silent \
+              --show-error \
+              --retry 3 \
+              --retry-all-errors \
+              -X POST \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary "@$FILE" \
+              "$URL"
+
+            echo "- [$NAME]($URL)" >> "$GITHUB_STEP_SUMMARY"
+
           done
-          echo "- _filebin deletes bins after a few days of inactivity, download promptly._" >> "$GITHUB_STEP_SUMMARY"
+
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Download promptly; Filebin bins may expire after inactivity." >> "$GITHUB_STEP_SUMMARY"
+
+      # 13. Build summary
+      - name: Build summary
+        if: success()
+        run: |
+          echo "## Spotify IPA build successful" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Runner: Xcode 27" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Xcode: 27.2" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Spotify input: 9.1.78" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Upload method: ${{ inputs.upload_method }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Status: Successful" >> "$GITHUB_STEP_SUMMARY"
