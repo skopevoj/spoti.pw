@@ -55,11 +55,11 @@ jobs:
           path: theos
           submodules: recursive
 
-      # 4. Setup Xcode 27.2
-      - name: Select Xcode 27.2
+      # 4. Select the latest stable Xcode available on the macOS runner
+      - name: Select latest stable Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: '27.2'
+          xcode-version: latest-stable
 
       # 5. Verify Xcode and SDK
       - name: Verify Xcode and iOS SDK
@@ -70,24 +70,21 @@ jobs:
 
           XCODE_VERSION="$(xcodebuild -version | awk '/^Xcode / {print $2}')"
 
-          if [[ "$XCODE_VERSION" != "27.2" ]]; then
-            echo "::error::Expected Xcode 27.2, found $XCODE_VERSION"
+          XCODE_MAJOR="${XCODE_VERSION%%.*}"
+          if [[ "$XCODE_MAJOR" -lt 26 ]]; then
+            echo "::error::Expected Xcode 26 or newer, found $XCODE_VERSION"
             exit 1
           fi
 
           SDK_VERSION="$(xcrun --sdk iphoneos --show-sdk-version)"
-
+          SDK_MAJOR="${SDK_VERSION%%.*}"
           echo "iOS SDK: $SDK_VERSION"
 
-          case "$SDK_VERSION" in
-            27.*)
-              echo "Correct iOS SDK detected."
-              ;;
-            *)
-              echo "::error::Expected iOS 27 SDK, found $SDK_VERSION"
-              exit 1
-              ;;
-          esac
+          if [[ "$SDK_MAJOR" -lt 26 ]]; then
+            echo "::error::Expected iOS SDK 26 or newer, found $SDK_VERSION"
+            exit 1
+          fi
+          echo "Supported iOS SDK detected."
 
       # 6. Install dependencies
       - name: Install build dependencies
@@ -276,8 +273,9 @@ jobs:
         run: |
           echo "## Spotify IPA build successful" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Runner: Xcode 27" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Xcode: 27.2" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Runner: $RUNNER_NAME" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Xcode: $(xcodebuild -version | awk '/^Xcode / {print $2}')" >> "$GITHUB_STEP_SUMMARY"
+          echo "- iOS SDK: $(xcrun --sdk iphoneos --show-sdk-version)" >> "$GITHUB_STEP_SUMMARY"
           echo "- Spotify input: 9.1.78" >> "$GITHUB_STEP_SUMMARY"
           echo "- Upload method: ${{ inputs.upload_method }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- Status: Successful" >> "$GITHUB_STEP_SUMMARY"
