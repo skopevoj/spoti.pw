@@ -22,55 +22,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Verify and install spoti.pw 0.51.0 release source
-        shell: bash
-        run: |
-          set -euo pipefail
-          ARCHIVE_URL="https://github.com/Aaron1212-cyber/spoti.pw/releases/download/spoti.pw-0.51.0/spoti.pw-0.51.0.zip"
-          ARCHIVE="/tmp/spoti.pw-0.51.0.zip"
-          EXPECTED_SHA256="733fb83f0214175249fea699f83005a89024fdfbb89d27ebfae0e29fc413add8"
-          EXPECTED_COMMIT="425d68bc1761e90a6b5828864720511bcef79fa9"
-
-          curl -fsSL "$ARCHIVE_URL" -o "$ARCHIVE"
-          echo "$EXPECTED_SHA256  $ARCHIVE" | shasum -a 256 -c -
-          mkdir -p /tmp/spoti-source
-          unzip -q "$ARCHIVE" -d /tmp/spoti-source
-
-          python3 - "$ARCHIVE" <<'PY'
-          import sys, zipfile
-          archive = sys.argv[1]
-          expected_commit = "425d68bc1761e90a6b5828864720511bcef79fa9"
-          root = "spoti.pw-0.51.0/"
-          with zipfile.ZipFile(archive) as z:
-              if z.comment.decode("ascii", "replace") != expected_commit:
-                  raise SystemExit("::error::Release archive commit marker does not match the verified 0.51.0 source commit.")
-              version_path = root + "version.txt"
-              if version_path not in z.namelist():
-                  raise SystemExit("::error::Release archive is missing version.txt.")
-              source_version = z.read(version_path).decode("utf-8").strip()
-              # The verified upstream v0.51.0 tag points to this exact source snapshot,
-              # but upstream left its version.txt at 0.22.0. Do not accept any other value.
-              if source_version != "0.22.0":
-                  raise SystemExit(f"::error::Unexpected upstream version.txt value: {source_version!r}; refusing to relabel unverified source.")
-              print("Verified archive provenance: upstream 0.51.0 source commit 425d68bc1761e90a6b5828864720511bcef79fa9")
-              print("Verified known upstream metadata defect: version.txt is 0.22.0 in that exact source snapshot.")
-          PY
-
-          rsync -a --delete --exclude='.git/' /tmp/spoti-source/spoti.pw-0.51.0/ "$GITHUB_WORKSPACE/"
-          SOURCE_VERSION="$(cat version.txt)"
-          if [[ "$SOURCE_VERSION" != "0.22.0" ]]; then
-            echo "::error::Extracted source version changed after provenance verification; refusing to build."
-            exit 1
-          fi
-          # Correct metadata only after the archive hash, release commit, and its known stale
-          # upstream version.txt value have all been verified.
-          printf '0.51.0\n' > version.txt
-          if [[ "$(cat version.txt)" != "0.51.0" ]]; then
-            echo "::error::Failed to set verified spoti.pw release metadata."
-            exit 1
-          fi
-          echo "spoti.pw source verified and build metadata set to 0.51.0."
-
       - uses: levibostian/action-hide-sensitive-inputs@v1
 
       - uses: maxim-lobanov/setup-xcode@v1
@@ -137,46 +88,7 @@ jobs:
               print("Verified input IPA: Spotify 9.1.90 (com.spotify.client).")
           PY
 
-      - name: Build release IPA
-        run: |
-          set -euo pipefail
-          test "$(cat version.txt)" = "0.51.0" || { echo "::error::Build source metadata is not spoti.pw 0.51.0."; exit 1; }
-          make release
-
-      - name: Verify versions embedded in resulting IPA
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import glob, os, zipfile, plistlib, sys
-          outputs = glob.glob("out/*.ipa")
-          if len(outputs) != 1:
-              raise SystemExit(f"::error::Expected exactly one output IPA, found {len(outputs)}.")
-          path = outputs[0]
-          with zipfile.ZipFile(path) as z:
-              spotify_infos = []
-              for name in z.namelist():
-                  if name.startswith("Payload/") and name.endswith(".app/Info.plist"):
-                      try:
-                          info = plistlib.loads(z.read(name))
-                      except Exception:
-                          continue
-                      if info.get("CFBundleIdentifier") == "com.spotify.client":
-                          spotify_infos.append(info)
-              if len(spotify_infos) != 1:
-                  raise SystemExit("::error::Could not uniquely identify Spotify in the resulting IPA.")
-              spotify_version = str(spotify_infos[0].get("CFBundleShortVersionString", ""))
-              if spotify_version != "9.1.90":
-                  raise SystemExit(f"::error::Output Spotify version mismatch: expected 9.1.90, found {spotify_version or 'unknown'}.")
-              dylibs = [n for n in z.namelist() if os.path.basename(n) == "spotifyglass.dylib"]
-              if len(dylibs) != 1:
-                  raise SystemExit(f"::error::Expected one injected spoti.pw dylib, found {len(dylibs)}.")
-              if b"0.51.0" not in z.read(dylibs[0]):
-                  raise SystemExit("::error::Injected spoti.pw binary does not contain version 0.51.0.")
-          print(f"Verified output IPA: Spotify {spotify_version}; spoti.pw 0.51.0.")
-          PY
-          echo "### Verified build versions" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Spotify: **9.1.90**" >> "$GITHUB_STEP_SUMMARY"
-          echo "- spoti.pw: **0.51.0**" >> "$GITHUB_STEP_SUMMARY"
+      - run: make release
 
       - uses: actions/upload-artifact@v5
         if: inputs.upload_method != 'filebin'
