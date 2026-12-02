@@ -18,7 +18,7 @@ env:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v5
 
@@ -26,7 +26,17 @@ jobs:
 
       - uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest-stable
+          xcode-version: '27.2'
+
+      - name: Verify Xcode 27 and iOS 27 SDK
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          SDK_VERSION="$(xcrun --sdk iphoneos --show-sdk-version)"
+          case "$SDK_VERSION" in
+            27.*) echo "Using iOS SDK $SDK_VERSION" ;;
+            *) echo "::error::Expected iOS 27 SDK, found $SDK_VERSION"; exit 1 ;;
+          esac
 
       - uses: actions/checkout@v5
         with:
