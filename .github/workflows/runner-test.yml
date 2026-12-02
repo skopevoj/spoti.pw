@@ -1,0 +1,19 @@
+
+name: macOS Runner Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Runner diagnostics
+        run: |
+          echo "RUNNER STARTED SUCCESSFULLY"
+          date
+          sw_vers
+          uname -a
+          xcodebuild -version
