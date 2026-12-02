@@ -44,8 +44,11 @@ NSArray<SGModRow *> *SGAnimatedArtworkRows(void) {
     SGModRow *order = SGArtworkSourcesRow(SGKeyLockScreenArtworkSources,
         @"Asked top to bottom until one has a clip. Apple Music gets only the artist and album name.");
     order.visible = ^BOOL { return SGFlag(SGKeyLockScreenArtwork, YES); };
+    SGModRow *lowPower = SGSwitchRow(@"Cover in Low Power Mode", @"Keeps the still cover instead of the clip while Low Power Mode is on", SGKeyLockScreenArtworkLowPowerCover);
+    lowPower.visible = ^BOOL { return SGFlag(SGKeyLockScreenArtwork, YES); };
     return @[
         SGSwitchRow(@"Animated lock screen", @"A moving cover behind the lock screen's controls", SGKeyLockScreenArtwork),
+        lowPower,
         order,
     ];
 }

@@ -25,6 +25,7 @@ static NSString *sg_wanted;
 static NSString *sg_playing;   // the source the artwork set for sg_wanted came from
 static NSString *sg_offered;
 static CGFloat sg_aspect;
+static SPTPlayerTrack *sg_track;   // the last track resolve() saw, so a Low Power Mode change can resolve it again
 
 static UIImage *coverImage(CGSize size) {
     MPMediaItemArtwork *cover;
@@ -183,9 +184,16 @@ static BOOL keyOffered(void) {
     return sg_offered != nil;
 }
 
+// The clip plays unless the switch is off, or Low Power Mode is on with the cover option switched on.
+static BOOL clipWanted(void) {
+    if (!SGFlag(SGKeyLockScreenArtwork, YES)) return NO;
+    return !(SGFlag(SGKeyLockScreenArtworkLowPowerCover, NO) && NSProcessInfo.processInfo.isLowPowerModeEnabled);
+}
+
 static void resolve(SPTPlayerTrack *track) {
-    // Read on every track, so the switch needs no restart.
-    if (!SGFlag(SGKeyLockScreenArtwork, YES)) {
+    sg_track = track;
+    // Read on every track, so the switches need no restart.
+    if (!clipWanted()) {
         if (sg_wanted) {
             sg_wanted = nil;
             SGArtworkCancelFetch();
@@ -264,6 +272,11 @@ static SGArtworkWatcher *sg_watcher;
     sg_lock = [NSObject new];
     sg_watcher = [SGArtworkWatcher new];
     SGAddPlayerStateObserver(sg_watcher);
+    // Low Power Mode switched on or off mid-track: drop the clip or fetch it again for the current track.
+    [NSNotificationCenter.defaultCenter addObserverForName:NSProcessInfoPowerStateDidChangeNotification object:nil
+                                                     queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+        if (sg_track) resolve(sg_track);
+    }];
     %init;
     SGRequireClasses(@[@"MPNowPlayingInfoCenter"]);
     SGLog(@"lock artwork: on");

@@ -8,6 +8,8 @@
 
 #define SGKeyLockScreenArtwork @"spotifyglass.lockscreen.animatedartwork"
 #define SGKeyLockScreenArtworkSources @"spotifyglass.lockscreen.artworksources"
+// While Low Power Mode is on, keep the still cover instead of playing the clip.
+#define SGKeyLockScreenArtworkLowPowerCover @"spotifyglass.lockscreen.artworklowpowercover"
 
 // Where a clip can come from: the track's Canvas, or the album's animated cover on Apple Music.
 extern NSString *const SGArtworkSourceSpotify;
