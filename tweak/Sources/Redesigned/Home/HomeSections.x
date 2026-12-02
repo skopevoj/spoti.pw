@@ -78,7 +78,8 @@ static SGRHomeKind gridKind(UICollectionView *grid) {
 // A LazyElementView names the element it will hold before it holds it.
 static SGRHomeKind stackKind(UIStackView *stack) {
     for (UIView *part in stack.arrangedSubviews) {
-        if ([NSStringFromClass(part.class) containsString:@"Discovery_DJElementKit"]) return SGRHomeKindKeep;
+        // The DJ card is dropped like any other section the redesign leaves out.
+        if ([NSStringFromClass(part.class) containsString:@"Discovery_DJElementKit"]) return SGRHomeKindDrop;
     }
     return stack.arrangedSubviews.count >= 2 ? SGRHomeKindDrop : SGRHomeKindPending;
 }
@@ -180,6 +181,8 @@ BOOL SGRHomeSectionCollapsed(UIView *cell) {
     SGRedesignForceFlags(@"home", @{
         // The badge on the DJ card.
         @"ios-home-evopage-impl.dj_mdc_beta_badge_enabled": @NO,
+        // The DJ button.
+        @"ios-home-evopage-impl.idj_show_dj_button": @NO,
         // The prompt field for Spotify's AI on Home.
         @"ios-home-evopage-impl.interactive_entrypoint_enabled": @NO,
     });
