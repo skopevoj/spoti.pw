@@ -18,7 +18,7 @@ env:
 
 jobs:
   build:
-    runs-on: xcode-27
+    runs-on: xcode-27-xlarge
     steps:
       - uses: actions/checkout@v5
 
