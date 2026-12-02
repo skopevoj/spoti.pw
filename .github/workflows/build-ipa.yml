@@ -39,7 +39,7 @@ jobs:
           brew install make dpkg ldid
           python3 -m pip install --break-system-packages git+https://github.com/asdfzxcvbn/pyzule-rw.git
 
-      - name: Download and validate Spotify 9.1.90 IPA
+      - name: Download and validate Spotify 9.1.78 IPA
         env:
           IPA_URL: ${{ inputs.ipa_url }}
         shell: bash
@@ -83,9 +83,9 @@ jobs:
               if len(matches) != 1:
                   raise SystemExit("::error::Expected exactly one Spotify app bundle (com.spotify.client) in the supplied IPA.")
               actual = str(matches[0] or "")
-              if actual != "9.1.90":
-                  raise SystemExit(f"::error::Spotify version mismatch: expected 9.1.90, found {actual or 'unknown'}.")
-              print("Verified input IPA: Spotify 9.1.90 (com.spotify.client).")
+              if actual != "9.1.78":
+                  raise SystemExit(f"::error::Spotify version mismatch: expected 9.1.78, found {actual or 'unknown'}.")
+              print("Verified input IPA: Spotify 9.1.78 (com.spotify.client).")
           PY
 
       - run: make release
