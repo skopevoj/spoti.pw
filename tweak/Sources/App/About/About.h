@@ -78,6 +78,9 @@ void SGShowCertificateSheet(NSDictionary *offer, UIImage *logo);   // the sheet 
 void SGExportSettings(void);
 void SGImportSettings(void);
 
+// ScreenDump.m: the view tree of the screen on show, taken after a pause, out through the share sheet as text.
+void SGSendScreenDump(void);
+
 // AppIcon.m: the row that opens the list of app icons, nil in a build without them (scripts/app-icons.sh).
 SGModRow *SGAppIconRow(void);
 

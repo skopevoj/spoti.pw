@@ -59,6 +59,7 @@ UIViewController *SGAboutPage(void) {
         SGSection(nil, @[
             withSymbol(SGActionRow(@"Export settings", nil, ^{ SGExportSettings(); }), @"square.and.arrow.up"),
             withSymbol(SGActionRow(@"Import settings", nil, ^{ SGImportSettings(); }), @"square.and.arrow.down"),
+            withSymbol(SGActionRow(@"Send screen dump", @"Waits a few seconds so you can open the screen first", ^{ SGSendScreenDump(); }), @"doc.plaintext"),
         ]),
         SGSection(nil, @[reset]),
     ]];

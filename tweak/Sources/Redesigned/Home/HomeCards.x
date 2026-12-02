@@ -62,6 +62,14 @@ static void style(UIView *button) {
     static Class dj;
     if (!dj) dj = NSClassFromString(@"_TtC30Discovery_MediumDensityCardKit9DJMDCView");
     if (dj && [button.superview isKindOfClass:dj]) {
+        // The DJ card is not shown on the redesigned Home: hidden here as well as dropped with its section
+        // (HomeSections.x), so it stays gone whichever of the two gets to it.
+        UIView *card = button.superview;
+        if (!card.hidden) card.hidden = YES;
+        if (card.alpha != 0) card.alpha = 0;
+        card.userInteractionEnabled = NO;
+        card.accessibilityElementsHidden = YES;
+        return;
         roundCorners(button, SGRRadiusCard);
         calmDJ(button);
         static dispatch_once_t once;
