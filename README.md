@@ -2,96 +2,140 @@
   <img src="docs/icon.png" width="96" alt="">
 </p>
 
-<h1 align="center">spoti.pw</h1>
+<h1 align="center">Chroma</h1>
 
 <p align="center">Spotify, in glass.</p>
 
 <p align="center">
+  <a href="https://github.com/skopevoj/spoti.pw/releases/latest"><img src="https://img.shields.io/github/v/release/skopevoj/spoti.pw?style=for-the-badge&label=Release&color=2F5BFF" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/iOS-000000?style=for-the-badge&logo=ios&logoColor=white" alt="iOS">
-  <img src="https://img.shields.io/badge/Spotify-9.1.78-1ED760?style=for-the-badge&logo=spotify&logoColor=white" alt="Spotify 9.1.78">
-  <img src="https://img.shields.io/badge/Objective--C-3A95E3?style=for-the-badge&logo=apple&logoColor=white" alt="Objective-C">
-  <img src="https://img.shields.io/badge/GitHub_Actions-2671E5?style=for-the-badge&logo=githubactions&logoColor=white" alt="GitHub Actions">
+  <img src="https://img.shields.io/badge/Spotify-9.2.4-1ED760?style=for-the-badge&logo=spotify&logoColor=white" alt="Spotify 9.2.4">
   <img src="https://img.shields.io/badge/License-PolyForm_Strict_1.0.0-blue?style=for-the-badge" alt="PolyForm Strict 1.0.0">
 </p>
 
 <p align="center">
-  <a href="https://spoti.pw">spoti.pw</a> ·
-  <a href="#build-it">Build it</a> ·
-  <a href="docs/tweaks.md">Hack on it</a> ·
-  <a href="https://ko-fi.com/darkksh">Support</a>
+  <a href="https://chroma.pw">chroma.pw</a> ·
+  <a href="#install">Install</a> ·
+  <a href="https://discord.gg/9e4GR8TKMj">Discord</a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/now-playing.webp" width="16%" alt="Full screen player with lyrics">
-  <img src="docs/screenshots/album.webp" width="16%" alt="Album">
-  <img src="docs/screenshots/playlist.webp" width="16%" alt="Playlist">
-  <img src="docs/screenshots/queue.webp" width="16%" alt="Queue">
-  <img src="docs/screenshots/live-activity.webp" width="16%" alt="Live Activity on the lock screen">
-  <img src="docs/screenshots/home.webp" width="16%" alt="Home">
+  <img src="docs/media/player.webp" width="24%" alt="The player">
+  <img src="docs/media/lyrics.webp" width="24%" alt="Lyrics word by word">
+  <img src="docs/media/covers.webp" width="24%" alt="An album page with its animated cover">
+  <img src="docs/media/tab-bar-shader.webp" width="24%" alt="A shader around the tab bar">
 </p>
 
-A no-jailbreak Theos tweak that rebuilds Spotify for iOS in Liquid Glass, injected into your own
-decrypted IPA and signed with your own certificate.
+A no-jailbreak tweak that redesigns the Spotify app for iOS in Liquid Glass: lyrics word by word,
+animated covers, shaders behind the player, lyrics on the lock screen, podcasts in the new look and
+sound controls. It goes into your own decrypted IPA, which you sign with your own certificate.
 
-Built and tested on **Spotify 9.1.78** — use that version's IPA. The mod hooks Spotify's own classes,
-which change between releases, so another version may build and then break.
+Chroma changes how Spotify looks and adds features of its own. It unlocks nothing Spotify charges for:
+your account keeps exactly what its plan gives it, Free or Premium, ads and limits included.
+
+Built and tested on **Spotify 9.2.4**. Use that version's IPA: another version may patch fine and then
+break.
 
 | | |
 |---|---|
 | The redesign | **iOS 26+** |
-| Legacy look | iOS 16.1+ |
-| Live Activity | iOS 17+ |
+| Spotify's own look, with Chroma's extras | iOS 16.1+ |
 
-The redesign is `UIGlassEffect`, which only exists from iOS 26. Below that the Redesigned UI switch
-is greyed out and the mod runs Spotify's own screens with everything else it adds on top. Both live
-in Settings → Mod Settings.
+## What's in it
 
-## Build it
+### Lyrics, word by word
 
-No IPA is distributed. Bring a decrypted **Spotify 9.1.78** IPA; you get an unsigned
-`spoti.pw-<mod version>.ipa` to sign with SideStore, Feather or any certificate signer. Each
-[release](https://github.com/skopevoj/spoti.pw/releases) also carries the tweak's `.deb`.
+Each word lights up as it's sung, and the lines around it blur. Tap a line to jump there.
 
-### Build with GitHub Actions
+- Translations under each line, and romanised or furigana lines
+- Pick the song's lyrics source and adjust its timing by holding the lyrics button
+- Right-to-left scripts the right way round
+- Lyrics on the lock screen, in a style you pick
+
+<p align="center">
+  <img src="docs/media/translation.webp" width="30%" alt="Lyrics translated line by line">
+  <img src="docs/media/lock-screen.webp" width="30%" alt="Picking a lock screen lyrics style">
+</p>
+
+### Covers that move
+
+Animated covers play in the player, on album pages, in lists, on Home and in Search.
+
+- Hold a cover to pick what shows there: an animated cover from another edition, or your own picture
+  or clip
+- Your own logos in place of album and artist names, with an editor
+- A CD that slides out of its case
+
+<p align="center">
+  <img src="docs/media/cd.webp" width="30%" alt="A CD sliding out of the album cover">
+</p>
+
+### Shaders
+
+Moving pictures behind the player and around the tab bar, from built-in ones or ones shared on
+chroma.pw.
+
+<p align="center">
+  <img src="docs/media/shaders.webp" width="30%" alt="Picking a shader behind the player">
+</p>
+
+### The tab bar
+
+The Music app style tab bar and mini player. Pick the tabs, their order and the mini player's
+controls, and the player opens out of the mini player.
+
+<p align="center">
+  <img src="docs/media/tab-bar.webp" width="30%" alt="The tab bar page">
+  <img src="docs/media/glass.webp" width="30%" alt="Liquid Glass options">
+</p>
+
+### Sound
+
+EQ, bass boost, balance for each output, headphone corrections and presets, plus speed, pitch and
+reverb.
+
+<p align="center">
+  <img src="docs/media/sound.webp" width="30%" alt="Audio effects">
+</p>
+
+### And more
+
+- Podcasts in the redesign, with show and episode pages and an episode player
+- A landscape player
+- A Live Activity with the controls, the queue or a sleep timer
+- App icons, an app-wide font, an accent colour and true black
+- Chroma in ten languages
+
+## Install
+
+No IPA is distributed. Bring a decrypted **Spotify 9.2.4** IPA; you get an unsigned IPA to sign with
+SideStore, Feather or any certificate signer. No Mac needed.
+
+### In the browser
+
+Open [chroma.pw/patch](https://chroma.pw/patch), choose the IPA and download the patched one. The IPA
+is patched on your device and never uploaded.
+
+### With GitHub Actions
 
 Fork the repo, enable Actions, run **Build IPA from your own Spotify IPA**. It takes a direct link to
-your decrypted `.ipa` and hands the built IPA back as a workflow artifact. No Mac needed; the link is
-masked in the log and the result stays in your fork.
-
-### Build on a Mac
-
-Theos in `~/theos` and Xcode with an iPhoneOS 26+ SDK (`xcode-select` it). An SDK in `~/theos/sdks`
-alone builds too, but without the Live Activity. Then:
-
-    brew install make ldid dpkg zsign ideviceinstaller libimobiledevice
-    uv tool install "cyan @ git+https://github.com/asdfzxcvbn/pyzule-rw"
-
-Put the decrypted `.ipa` in `ipa/`, then:
-
-    make release    # out/spoti.pw-<version>.ipa, ready to sign
-    make install    # the same, signed with your certificate and pushed over USB
-
-`make install` reads `SIGN_P12`, `SIGN_PROFILE` and `SIGN_P12_PASSWORD` from `.signing.env`; copy
-`.signing.env.example` and fill it in.
-
-The first build spends a minute reading Spotify's flags out of your IPA. `make flags` regenerates it.
+your decrypted `.ipa`, patches it with the newest release and hands the IPA back as a workflow artifact.
+The link is masked in the log and the result stays in your fork. An older fork needs **Sync fork**
+first.
 
 ### Signing
 
 Sign with a bundle id matching your certificate's App ID. If it doesn't match, the app still works
-but tapping the player on the lock screen won't open it — and it tells you on first launch which id
+but tapping the player on the lock screen won't open it, and it tells you on first launch which id
 to use. In Feather, copy the App ID into **Identifier** and leave **PPQ protection** off; AltStore,
 SideStore and Sideloadly get this right on their own.
 
 The app keeps Spotify's bundle id, so it installs over the real Spotify.
 
-## Support
+## Community
 
-If it made your phone nicer to use, a coffee is a good way to say so.
-
-<a href="https://ko-fi.com/darkksh">
-  <img src="https://img.shields.io/badge/Ko--fi-Buy_me_a_coffee-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white" alt="Support on Ko-fi">
-</a>
+The [Discord server](https://discord.gg/9e4GR8TKMj) has help, previews of upcoming features and a
+message when a release is out. Bugs can also go to [issues](https://github.com/skopevoj/spoti.pw/issues).
 
 ## Contributing
 
@@ -112,13 +156,15 @@ contribution; it is ticked once, before the first pull request is merged.
 
 [cyan](https://github.com/asdfzxcvbn/pyzule-rw) injects, [Theos](https://theos.dev) builds, and
 [FLEX](https://github.com/FLEXTool/FLEX), as hopeless's AutoFLEX build in `vendor/`, is the inspector
-the view trees are read through.
+the view trees are read through. The headphone corrections come from
+[AutoEq](https://github.com/jaakkopasanen/AutoEq).
 
 ## License
 
-Source available under the [PolyForm Strict License 1.0.0](LICENSE): you can read the code and use
-the mod yourself, but not change it, reuse it in other projects or redistribute it. Releases up to
-v0.21.1 were published under GPL-3.0 and stay under it. Files in `vendor/` and `.agents/` keep their
-own licences.
+Since 0.50 Chroma is developed in a private repository; the source here is that of 0.22.0 and the
+0.23.0 beta. It is available under the [PolyForm Strict License 1.0.0](LICENSE): you can read the
+code and use the mod yourself, but not change it, reuse it in other projects or redistribute it.
+Releases up to v0.21.1 were published under GPL-3.0 and stay under it. Files in `vendor/` and
+`.agents/` keep their own licences.
 
 Not affiliated with Spotify.
